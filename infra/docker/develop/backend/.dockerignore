@@ -1,0 +1,7 @@
+cloudbuild.yaml
+nginx-back.conf
+**/node_modules
+**/infra
+build
+dist
+.env

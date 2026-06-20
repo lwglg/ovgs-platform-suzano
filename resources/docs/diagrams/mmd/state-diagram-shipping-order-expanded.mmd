@@ -1,0 +1,70 @@
+stateDiagram-v2
+    [*] --> CREATED : Ordem criada
+
+    CREATED --> PLANEJADA : Plnaja envio
+    CREATED --> [*] : Cancela
+
+    PLANEJADA --> AGENDADA : Agenda envio
+    PLANEJADA --> CREATED : Revisa detalhes
+    PLANEJADA --> [*] : Cancela
+
+    AGENDADA --> EM_TRANSPORTE : Inicia transporte
+    AGENDADA --> PLANEJADA : Reagenda
+    AGENDADA --> [*] : Cancela
+
+    EM_TRANSPORTE --> ENTREGUE : Entrega bem-sucedida
+    EM_TRANSPORTE --> ENTREGA_FALHOU : Entrega falhou
+    EM_TRANSPORTE --> PERDIDA : Pacote perdido
+    EM_TRANSPORTE --> DANIFICADA : Pacote perdido em trânsito
+    EM_TRANSPORTE --> AGENDADA : Atraso / Reagendamento
+    EM_TRANSPORTE --> [*] : Cancelled
+
+    ENTREGA_FALHOU --> AGENDADA : Tenta reagendamento
+    ENTREGA_FALHOU --> RECUSADA : Cliente recusa
+    ENTREGA_FALHOU --> DANIFICADA : Danos na entrega
+    ENTREGA_FALHOU --> EM_TRANSPORTE : Tentativa de transporte
+    ENTREGA_FALHOU --> [*] : Cancela / Abandona
+
+    RECUSADA --> RETORNADA : Inicia devolução
+    RECUSADA --> AGENDADA : Tenta novamente devolução
+
+    DANIFICADA --> EM_INSPECAO : Verifica danos
+    DANIFICADA --> RETORNADA : Retorna ao remetente
+    DANIFICADA --> [*] : Aceita / Descarta
+
+    PERDIDA --> BUSCA : Encontra pacote
+    PERDIDA --> RETORNADA : Considerado perdida → Processo completado com falha
+    PERDIDA --> [*] : Processo completado com falha
+
+    EM_INSPECAO --> ENTREGUE : Reparado / Aceitável
+    EM_INSPECAO --> RETORNADA : Irreparável
+    EM_INSPECAO --> [*] : 
+
+    BUSCA --> EM_TRANSPORTE : Pacote encontrado
+    BUSCA --> PERDIDA : Ainda perdido
+
+    ENTREGUE --> [*]
+
+    RETORNADA --> [*] : Processo completado com falha
+
+    note right of ENTREGA_FALHOU
+        Motivos de falha na entrega:
+        • Endereço errado
+        • Destinatário não disponível
+        • Recusa do destinatário
+        • Pacote danificado na chegada
+    end note
+
+    note right of EM_TRANSPORTE
+        Estados de problemas durante transporte:
+        • PERDIDA
+        • DANIFICADA
+    end note
+
+    note right of AGENDADA
+        Reagendamento é possível dos seguintes estados:
+        • AGENDADA
+        • EM_TRANSPORTE
+        • ENTREGA_FALHOU
+        • RECUSADA
+    end note

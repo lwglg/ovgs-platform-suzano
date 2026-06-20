@@ -1,0 +1,25 @@
+stateDiagram-v2
+    [*] --> CRIADO : Ordem criada
+
+    CRIADO --> PLANEJADO : Planeja a ordem
+    CRIADO --> [*] : Cancela
+
+    PLANEJADO --> AGENDADO : Agenda retirada ou entrega
+    PLANEJADO --> CRIADO : Revisa detalhes
+    PLANEJADO --> [*] : Cancela
+
+    AGENDADO --> EM_TRANSPORTE : Inicia o transporte
+    AGENDADO --> PLANEJADO : Reagenda
+    AGENDADO --> CRIADO : Revisão profunda / Cancela
+
+    EM_TRANSPORTE --> ENTREGUE : Finaliza a entrega
+    EM_TRANSPORTE --> AGENDADO : Atraso / Reagenda rota
+    EM_TRANSPORTE --> [*] : Perdida / Cancelada
+
+    ENTREGUE --> [*]
+
+    note right of AGENDADO
+        Reagendamento permitido:
+        - Retorna para PLANEJADO para reparametrização da ordem
+        - Possible tratamento de atrasos em EM_TRANSPORTE
+    end note

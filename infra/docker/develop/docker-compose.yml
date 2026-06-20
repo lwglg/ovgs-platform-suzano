@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  database:
+    container_name: ovgs-platform-database-dev-ctnr
+    image: suzano/ovgs-platform-database-dev:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/database/Dockerfile
+      args:
+        - TZ=America/Sao_Paulo
+    env_file:
+      - ./database/.database.env
+    volumes:
+      - pgsql-data:/var/lib/pgsql/pgdata
+      - '/etc/timezone:/etc/timezone:ro'
+      - '/etc/localtime:/etc/localtime:ro'
+    ports:
+      - "5000:5000"
+    networks:
+      - default-dev-net
+    restart: unless-stopped
+
+  msgbroker:
+    container_name: ovgs-platform-msgbroker-ctnr
+    image: suzano/ovgs-platform-msgbroker:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/msgbroker/Dockerfile
+    ports:
+      - "4222:4222"   # Client connections
+      - "8222:8222"   # HTTP monitoring
+      - "6222:6222"   # Cluster routing
+    volumes:
+      - ./msgbroker/nats.conf:/etc/nats/nats.conf:ro
+      - nats-data:/data
+    networks:
+      - default-dev-net
+    restart: unless-stopped
+
+networks:
+  default-dev-net:
+    driver: bridge
+
+volumes:
+  pgsql-data:
+  nats-data:
