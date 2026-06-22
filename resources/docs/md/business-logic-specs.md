@@ -1,10 +1,22 @@
+# Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`) | Regras de Negócio
 
+## Conteúdo
 
+- [Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`) | Regras de Negócio](#sistema-de-gestão-de-ordens-de-venda-ovgs-platform-suzano--regras-de-negócio)
+  - [Conteúdo](#conteúdo)
+  - [Introdução](#introdução)
+  - [Transições entre estados](#transições-entre-estados)
+    - [Máquina finita simples](#máquina-finita-simples)
+      - [Transições-chave entre estados](#transições-chave-entre-estados)
+    - [Máquina finita expandida](#máquina-finita-expandida)
+      - [Transições entre novos estados](#transições-entre-novos-estados)
+      - [Considerações de expansão](#considerações-de-expansão)
+  - [Esse design mantém o fluxo original e, ao mesmo tempo, trata adequadamente as entregas com falha com ciclos de recuperação realistas, o que é essencial para uma aplicação de pedido de remessa.](#esse-design-mantém-o-fluxo-original-e-ao-mesmo-tempo-trata-adequadamente-as-entregas-com-falha-com-ciclos-de-recuperação-realistas-o-que-é-essencial-para-uma-aplicação-de-pedido-de-remessa)
+  - [O que deseja fazer?](#o-que-deseja-fazer)
 
-- [Transições entre estados](#transições-entre-estados)
-  - [Máquina finita simples](#máquina-finita-simples)
-    - [Transições-chave entre estados:](#transições-chave-entre-estados)
-  - [Máquina finita expandida](#máquina-finita-expandida)
+## Introdução
+
+Aqui exploram-se os elementos que compõem as regras de negócios a serem incorporadas na implementação da plataforma.
 
 ## Transições entre estados
 
@@ -48,7 +60,7 @@ onde:
 - `EM_TRANSPORTE`: A remessa está em movimento ativo.
 - `ENTREGUE`: Estado final de sucesso.
 
-#### Transições-chave entre estados:
+#### Transições-chave entre estados
 
 - Fluxo direto normal: CRIADO → PLANEJADO → AGENDADO → EM_TRANSPORTE → ENTREGUE
 - Suporte para reagendamento: 
@@ -63,7 +75,7 @@ Para efeito de implementação, será seguido este projeto de máquina, haja vis
 
 ### Máquina finita expandida
 
-Baeado no projeto anterior, considere agora a seguinte máquina:
+Baeado no projeto anterior, considere agora a seguinte máquina de estados:
 
 ```mermaid
 stateDiagram-v2
@@ -138,18 +150,28 @@ stateDiagram-v2
     end note
 ```
 
-Summary of New States & Logic
+#### Transições entre novos estados
 
-- `RECUSADA`: Customer explicitly rejects the delivery.
-- `DANIFICADA`: Package arrives or is found damaged (can occur in transit or at delivery).
-- `PERDIDA`: Package goes missing during transport.
-- `EM_INSPECAO`: Assessment after damage is reported.
-- `BUSCA`: Active recovery attempt for lost packages.
+Perceba que agoa existem novos estados que cobrem outras possiveis ramificações representando comportamentos adversos, que melhor representam um fluxo real de entrega de uma encomenda associada a uma ordem de venda.
 
-Key Design Decisions:
+No que tange à transições entre esses novos estados, segue uma descrição dos mesmos:
 
-- Clear separation between in-transit failures (PERDIDA, DANIFICADA) and delivery-time failures (RECUSADA, DANIFICADA at delivery).
-- Recovery paths are preserved (rescheduling, retrying, inspection).
-- Terminal paths lead to RETORNADA or direct cancellation/claim.
+- `RECUSADA`: O cliente rejeita explicitamente a entrega.
+- `DANIFICADA`: O pacote chega ou é encontrado danificado (pode ocorrer durante o transporte ou na entrega).
+- `PERDIDA`: Pacote desaparece durante o transporte.
+- `EM_INSPECAO`: Avaliação após comunicação de danos.
+- `BUSCA`: Tentativa de recuperação ativa de pacotes perdidos.
 
-This design maintains the original flow while properly handling failed deliveries with realistic recovery loops, which is essential for a shipping order application.
+#### Considerações de expansão
+
+- Separação clara entre falhas em trânsito (`PERDIDA`, `DANIFICADA`) e falhas no prazo de entrega (`RECUSADA`, `DANIFICADA` na entrega).
+- Os caminhos de recuperação são preservados (reagendamento, nova tentativa, inspeção).
+- Os caminhos do terminal levam à `RETORNADA` ou cancelamento/reclamação direta.
+
+Esse design mantém o fluxo original e, ao mesmo tempo, trata adequadamente as entregas com falha com ciclos de recuperação realistas, o que é essencial para uma aplicação de pedido de remessa.
+---
+
+## O que deseja fazer?
+
+- [Voltar ao topo](#conteúdo)
+- [Voltar para a raíz](../../../README.md)
