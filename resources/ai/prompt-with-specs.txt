@@ -1,0 +1,116 @@
+
+Make a implementation of an backend application for managing shipping orders, using an event-driven architecture.
+
+1. High-level description of features:
+
+1.1. Being able to register customers;
+1.2. Being able to register transportation types;
+1.3. Being able tor register products/selling itens;
+1.4. Being able to track the shipping order through all its life cycle;
+1.5. Providing auditability of all main data events/changes in the system;
+
+2. In terms of an actual modelling and implementation of this backend, it must include as main components:
+
+2.1. An RESTful API, through a API gateway relaying requests to NestJS microservices, using MVC as the design pattern;
+2.2. TypeScript should be the language applied in the development;
+2.3. Modelling of the entity domains, including logical ER relationships and diagrams;
+2.4. Business logic, with specified use cases and associated diagrams;
+2.5. Event-driven auditing mechanism;
+2.6. Automated tests, with at least 2 (two) in-depth/realistic unit tests and 1 (one) in-depth/realistic integration test;
+2.7. PostgreSQL should be the relational database server used in this backend;
+2.8. NATS + Jetstream should be the topology for the message broker in this backend;
+2.9. All system components should have its own Docker image and be orchestrated through a Docker Compose YAML manifest.
+
+3. Business logic:
+
+3.1. Customer:
+
+3.1.1. Each customer can have their own list of authorized transportation typesation;
+3.1.2. A shipping order can only be created if a transportation type has been previosuly authorized for the selected customer;
+
+3.2. Transportation types:
+
+3.2.1. The backend in question should allow the creation of differents transporation types, e.g. CAMINHAO, CARRETA, BITRUCK, etc.;
+3.2.2. The inclusion of new transportation types in the database must occur without causing side effects to the other existing business logic within the system;
+
+3.3. Shipping order:
+
+3.3.1. A shipping order must be related to, and only to, a SINGLE customer;
+3.3.2. A shipping order must have associated to a SINGLE transportation type;
+3.3.3. A shipping order must contain AT LEAST one item;
+3.3.4. A shipping order must have associated to it a SINGLE valid status, ascertaining to the operational flux;
+
+3.4. Items:
+
+3.4.1. The itens attached to the shipping order should be previously created in the database and each one must have a unique identifier, e.g. SKU;
+3.4.2. When creating a shipping order, it must be possible to associated to it one or more items previously created in the DB;
+3.4.3. The attribute modelling of the entity related to a item, and its relationships to other enttities (in a SQL relational sense) can be arbitrary, fitting the needs of performance. But one thing that is essential is that there must be a DB seeding mechanism, that can be triggered at the backend startup, in order for it to populate the database with previously devised items.
+
+4. Shipping orders' operational flux:
+
+4.1. The system must support the following states: CREATED, PLANNED, SCHEDULED, IN_TRANSPORT, DELIVERED. These states represent the whole life cycle of a shipping order. Generated finite-state machine diagram for these;
+
+4.2. Only VALID state transitions must be allowed by the backend;
+
+4.3. Excepted main flux: CREATED -> PLANNED -> SCHEDULED -> IN_TRANSPORT -> DELIVERED;
+
+4.4. Illegal state transitioning attempts must be rejected by the backend and properly handled.
+
+5. Expected backend features:
+
+5.1. Shipping order management:
+
+5.1.1. Create a shipping order;
+5.1.2. Retrieve a list shipping orders, given valid filters;
+5.1.3. Retrieve details of a single shipping order;
+5.1.4. Update status of a single shippinh order.
+
+5.2. Operational flux monitoring. Provide retrieval via API with the following filters: 
+
+5.2.1. Status;
+5.2.2. Customer;
+5.2.3. Transportation type;
+5.2.4. Date;
+
+5.3. Shipping orders' scheduling central. Allow:
+
+5.3.1. Definition of the delivery date;
+5.3.2. Definition of the service window;
+5.3.3. Scheduling confirmation;
+5.3.4. Rescheduing;
+
+5.4. Customer API:
+
+5.4.1. Create customer;
+5.4.2. Edit customer;
+5.4.3. List customers;
+5.4.4. Retrieve single customer detail;
+
+5.5. Transportation type API:
+
+5.5.1. Create type;
+5.5.2. Edit type;
+5.5.3. List types;
+5.5.4. Retrieve a single type's detail;
+
+5.6. Items API:
+
+5.6.1. Create item;
+5.6.2. Edit item;
+
+5.7. Event auditing mechanism. For purposes of traceabilty, the solution must register events.
+
+5.7.1. Mandatory events:
+
+5.7.1.1. Shipping order's creation;
+5.7.1.2. Shipping order's status change;
+5.7.1.3. Shipping order's scheduling change;
+5.7.1.4. Shipping order's transportation type change;
+
+5.7.2. Event main attributes:
+
+5.7.2.1. Date and time;
+5.7.2.2. Action type;
+5.7.2.3. Affected entity;
+5.7.2.4. Previous state (when applicable);
+5.7.2.5. New state (when applicable);
