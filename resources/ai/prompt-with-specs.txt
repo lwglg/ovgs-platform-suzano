@@ -1,5 +1,4 @@
-
-Make a implementation of an backend application for managing shipping orders, using an event-driven architecture.
+Make a implementation of a backend application for managing shipping orders, using an event-driven architecture.
 
 1. High-level description of features:
 
