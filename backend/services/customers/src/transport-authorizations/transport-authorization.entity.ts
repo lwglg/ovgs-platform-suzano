@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 /**
  * Local read-model for transportation types, kept in sync via events.
@@ -6,12 +6,12 @@ import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
  */
 @Entity('transport_types_ref')
 export class TransportAuthorization {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+    @PrimaryGeneratedColumn('uuid')
+    id: string;
 
-  @Column({ unique: true, length: 50 })
-  code: string; // e.g. CAMINHAO, CARRETA, BITRUCK
+    @Column({ unique: true, length: 50 })
+    code: string; // e.g. CAMINHAO, CARRETA, BITRUCK
 
-  @Column({ length: 150 })
-  description: string;
+    @Column({ length: 150 })
+    description: string;
 }
