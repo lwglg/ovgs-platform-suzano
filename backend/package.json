@@ -1,25 +1,33 @@
 {
-  "name": "backend",
+  "name": "shipping-backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "private": "true",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build-all": "pnpm run build --workspaces",
+    "test:all": "pnpm run test --workspaces --if-present"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "^11.8.0",
-      "onFail": "download"
-    }
-  },
-  "type": "module",
-  "dependencies": {
-    "@nats-io/transport-node": "^3.4.0",
-    "@nestjs/cli": "^11.0.23",
-    "@nestjs/microservices": "^11.1.27"
+  "keywords": [
+    "orders",
+    "ovgs",
+    "transportation",
+    "shipping",
+    "customers",
+    "items",
+    "postgresql",
+    "docker",
+    "docker-compose",
+    "auditing",
+    "event-driven"    
+  ],
+  "workspaces": [
+    "api-gateway",
+    "services/*",
+    "shared"
+  ],
+  "author": {
+    "name": "Guilherme Gonçalves (lwglg)",
+    "email": "lwglguilherme@gmail.com"
   }
 }
+
