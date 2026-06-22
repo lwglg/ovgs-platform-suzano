@@ -1,0 +1,38 @@
+FROM node:24-alpine AS builder
+
+WORKDIR /app
+
+# Copy root workspace manifests
+COPY ./backend/package.json ./
+COPY ./backend/shared/package.json ./shared/
+COPY ./backend/shared/src ./shared/src/
+
+# Copy target service manifests
+ARG SERVICE
+COPY ./backend/services/${SERVICE}/package.json ./services/${SERVICE}/
+
+# Install all dependencies
+RUN npm install --workspaces
+
+# Copy source
+COPY ./backend/services/${SERVICE}/src ./services/${SERVICE}/src
+COPY ./backend/services/${SERVICE}/tsconfig*.json ./services/${SERVICE}/
+
+# Build shared then service
+RUN cd shared && npx tsc --outDir dist || true
+RUN cd services/${SERVICE} && npx nest build || npx tsc
+
+# ── Runtime image ──────────────────────────────────────────────────────────────
+FROM node:24-alpine AS runtime
+
+WORKDIR /app
+
+ARG SERVICE
+ENV SERVICE=${SERVICE}
+
+# Copy only production artifacts
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/services/${SERVICE}/dist ./dist
+COPY --from=builder /app/shared/dist ./shared/dist
+
+CMD ["node", "dist/main"]

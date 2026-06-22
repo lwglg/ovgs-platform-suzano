@@ -1,0 +1,28 @@
+FROM node:24-alpine AS builder
+
+WORKDIR /app
+
+COPY ./backend/package.json ./
+COPY ./backend/shared/package.json ./shared/
+COPY ./backend/shared/src ./shared/src/
+COPY ./backend/api-gateway/package.json ./api-gateway/
+
+RUN npm install --workspaces
+
+COPY ./backend/api-gateway/src ./api-gateway/src
+COPY ./backend/api-gateway/tsconfig*.json ./api-gateway/
+
+RUN cd shared && npx tsc --outDir dist || true
+RUN cd api-gateway && npx nest build || npx tsc
+
+FROM node:24-alpine AS runtime
+
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/api-gateway/dist ./dist
+COPY --from=builder /app/shared/dist ./shared/dist
+
+EXPOSE 3000
+
+CMD ["node", "dist/main"]

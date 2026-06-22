@@ -1,0 +1,210 @@
+version: '3.9'
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shipping Order Management Platform — Docker Compose
+#
+# Components:
+#   Infrastructure:  postgres, nats (JetStream)
+#   Microservices:   customers, transportation, items, orders, audit
+#   Gateway:         api-gateway (HTTP :3000)
+# ─────────────────────────────────────────────────────────────────────────────
+
+networks:
+  shipping-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  nats-data:
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Shared environment anchors
+# ─────────────────────────────────────────────────────────────────────────────
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: shipping
+  DB_PASS: shipping123
+  NODE_ENV: development
+
+x-nats-env: &nats-env
+  NATS_URL: nats://nats:4222
+
+x-common-env: &common-env
+  <<: *db-env
+  <<: *nats-env
+
+services:
+
+  # ── Infrastructure ──────────────────────────────────────────────────────────
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: shipping-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shipping
+      POSTGRES_PASSWORD: shipping123
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - shipping-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shipping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: shipping-nats
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats.conf"]
+    volumes:
+      - ./docker/nats.conf:/etc/nats/nats.conf:ro
+      - nats-data:/data/jetstream
+    ports:
+      - "4222:4222"   # NATS client port
+      - "8222:8222"   # NATS monitoring / HTTP
+    networks:
+      - shipping-net
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Microservices ───────────────────────────────────────────────────────────
+
+  customers-service:
+    build:
+      context: .
+      dockerfile: services/customers/Dockerfile
+    container_name: shipping-customers
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DB_NAME: customers_db
+    networks:
+      - shipping-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  transportation-service:
+    build:
+      context: .
+      dockerfile: ./Dockerfile.service
+      args:
+        SERVICE: transportation
+    container_name: shipping-transportation
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DB_NAME: transportation_db
+    networks:
+      - shipping-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  items-service:
+    build:
+      context: .
+      dockerfile: ./Dockerfile.service
+      args:
+        SERVICE: items
+    container_name: shipping-items
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DB_NAME: items_db
+      SEED_ON_STARTUP: "true"
+    networks:
+      - shipping-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  orders-service:
+    build:
+      context: .
+      dockerfile: ./Dockerfile.service
+      args:
+        SERVICE: orders
+    container_name: shipping-orders
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DB_NAME: orders_db
+    networks:
+      - shipping-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      customers-service:
+        condition: service_started
+      items-service:
+        condition: service_started
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: ./Dockerfile.service
+      args:
+        SERVICE: audit
+    container_name: shipping-audit
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DB_NAME: audit_db
+    networks:
+      - shipping-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  # ── API Gateway ─────────────────────────────────────────────────────────────
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: shipping-api-gateway
+    restart: unless-stopped
+    environment:
+      <<: *nats-env
+      PORT: 3000
+      NODE_ENV: development
+    ports:
+      - "3000:3000"
+    networks:
+      - shipping-net
+    depends_on:
+      nats:
+        condition: service_healthy
+      customers-service:
+        condition: service_started
+      transportation-service:
+        condition: service_started
+      items-service:
+        condition: service_started
+      orders-service:
+        condition: service_started
+      audit-service:
+        condition: service_started
