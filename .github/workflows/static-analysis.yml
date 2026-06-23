@@ -10,9 +10,6 @@ on:
       - "refactor/*"
       - "develop"
       - "master"
-    paths:
-      - 'backend/**'
-
   push:
     branches:
       - "feature/*"
@@ -21,11 +18,9 @@ on:
       - "refactor/*"
       - "develop"
       - "master"
-    paths:
-      - 'backend/**'   
 
 jobs:
-  lint-and-test:
+  static-analysis:
     runs-on: ubuntu-latest
 
     defaults:
@@ -52,8 +47,17 @@ jobs:
           npm run lint:fix
           npm run lint:check
 
-      - name: Executa testes unitários e de integração
-        run: npm run test:all
+      - name: Executa testes unitários (serviço "orders")
+        run: |
+          cd services/orders
+          npm install
+          npm run test
+
+      - name: Executa testes de integração (serviço "api-gateway")
+        run: |
+          cd api-gateway
+          npm install
+          npm run test:integration
 
       - name: Testa a build de todos os serviços
         run: npm run build:all
