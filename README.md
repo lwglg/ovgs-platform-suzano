@@ -125,7 +125,8 @@ O ambiente de desenvolvimento, construído nesse repositório, foi pensado de fo
 
 - Manifesto dos serviços para este ambiente: [`./infra/docker/develop/docker-compose.yml`](./infra/docker/develop/docker-compose.yml)
 
-Abaixo uma representação diagramática dessa estrutura.
+---
+---
 
 <details>
 <summary><big>Mostrar diagrama da topologia</big></summary>
@@ -134,6 +135,8 @@ Abaixo uma representação diagramática dessa estrutura.
 
 </details>
 
+---
+---
 
 > [!NOTE]
 >

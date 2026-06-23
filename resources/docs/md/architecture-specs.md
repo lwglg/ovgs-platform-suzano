@@ -6,12 +6,14 @@
 
 - [Sistema de Gestão de Ordens de Venda ovgs-platform-suzano | Visão de Arquitetura](#sistema-de-gest%C3%A3o-de-ordens-de-venda-ovgs-platform-suzano--vis%C3%A3o-de-arquitetura)
     - [Conteúdo](#conte%C3%BAdo)
-    - [Motivações para a composição da plataforma](#motiva%C3%A7%C3%B5es-para-a-composi%C3%A7%C3%A3o-da-plataforma)
+    - [Motivações e decisões técnicas](#motiva%C3%A7%C3%B5es-e-decis%C3%B5es-t%C3%A9cnicas)
+        - [Idiomas e nomenclaturas de eventos](#idiomas-e-nomenclaturas-de-eventos)
+    - [Composição da plataforma](#composi%C3%A7%C3%A3o-da-plataforma)
     - [Entidades e seus relacionamentos](#entidades-e-seus-relacionamentos)
     - [Modelagem de transição de estados](#modelagem-de-transi%C3%A7%C3%A3o-de-estados)
     - [Casos de uso e diagramas de sequência](#casos-de-uso-e-diagramas-de-sequ%C3%AAncia)
         - [UC-01: Criar a ordem de venda](#uc-01-criar-a-ordem-de-venda)
-        - [UC-02: Evoluir estado da ordem de venda máquina finita de estados](#uc-02-evoluir-estado-da-ordem-de-venda-m%C3%A1quina-finita-de-estados)
+        - [UC-02: Evoluir estado da ordem de venda via máquina finita de estados](#uc-02-evoluir-estado-da-ordem-de-venda-via-m%C3%A1quina-finita-de-estados)
         - [UC-03: Agendamento / reagendamento de ordem de venda](#uc-03-agendamento--reagendamento-de-ordem-de-venda)
     - [Mecanismo de auditoria event-driven](#mecanismo-de-auditoria-event-driven)
         - [Tópicos utilizados no barramento de mensageria NATS](#t%C3%B3picos-utilizados-no-barramento-de-mensageria-nats)
@@ -20,7 +22,7 @@
 
 <!-- /TOC -->
 
-## Motivações para a composição da plataforma
+## Motivações e decisões técnicas
 
 Em termos de decisões de projeto, as mesmas podem ser sumarizadas como seguem:
 
@@ -33,6 +35,12 @@ Em termos de decisões de projeto, as mesmas podem ser sumarizadas como seguem:
 | **FK entre serviços como referências UUID** | Sem transações distribuídas; consistência garantida na camada de aplicação via envio/recebimento   |
 | **FSM em biblioteca compartilhada**         | Fonte única da verdade para transições válidas, importável por qualquer serviço ou teste           |
 | **Seeder como `OnApplicationBootstrap`**    | Executado na inicialização se `SEED_ON_STARTUP=true`; idempotente (verifica SKU antes de inserir)  |
+
+### Idiomas e nomenclaturas de eventos
+
+Existe também uma outra decisão tomada, de ordem mais pessoal, associada à nomenciatura dos possíveis estados associados a um ordem de venda. Haja vista que os estados foram enunciados no [documento](../../docs/pdf/Desafio%20Técnico%20Sistema%20de%20Gestão%20de%20Ordens%20de%20Venda.pdf) original de especificação em Português, por uma questão de consistência com o idioma usado na base de código, assim também como o utilizado nos nomes de tópicos (_subjects_) de eventos publicados via NATS e no eventos de auditoria, associados às alterações de dados nos domínios dos microsserviços (vide [definições](../../../backend/shared/events/index.ts)), optei por manter toda a base de código, incluindo-se os nomes de eventos, em Inglês.
+
+## Composição da plataforma
 
 Como resultado dessas decisões, acabei convergindo na seguinte topologia de serviços:
 
@@ -181,7 +189,7 @@ orders-service ──emit──► audit.order.created         ──► audit-s
 
 ## Modelagem de transição de estados
 
-Baseado no estudo mais genérico feito [aqui](./alternative-fsms-specs.md)
+Baseado em estudo mais genérico feito [aqui](./alternative-fsms-specs.md), convergi na seguinte máquina finita de estados, a qual representa as transições permitidas entre estados, associados a uma ordem de venda:
 
 ```
                            ┌─────────────────────────────────────┐
@@ -235,11 +243,19 @@ Baseado no estudo mais genérico feito [aqui](./alternative-fsms-specs.md)
 
 ## Casos de uso e diagramas de sequência
 
+Antes de serem de serem explorados as sequências que definem os casos de uso do sistemas, é necessário definir as condições de contorno para que se admiitam as sequências a seguir como sendo válidas:
+
+- **Ator(es):** Cliente que consome a API, e.g. aplicação frontend ou outro serviço em nuvem habilitado a integrar-se com a plataforma em questão;
+- **Pré-condições:**
+  - Cliente devidamente cadastrado;
+  - Tipo de transporte já está autorizado para o cliente em questão;
+  - Itens de venda existem no banco de dados;
+- **Pós-condições:**
+  - Ordem de venda criada com status `CREATED`;
+  - Evento de auditoria emitido/engatilhado.
+
 ### UC-01: Criar a ordem de venda
 
-- **Actors:** API Client  
-- **Preconditions:** Customer exists; transportation type is authorized for customer; items exist  
-- **Postconditions:** Order created with status CREATED; audit event emitted
 
 ```
 Client          API Gateway      Orders Svc     Customers Svc   Items Svc    Audit Svc
@@ -271,7 +287,7 @@ Client          API Gateway      Orders Svc     Customers Svc   Items Svc    Aud
   │◄─201 Order───────┤               │               │              │             │
 ```
 
-### UC-02: Evoluir estado da ordem de venda (máquina finita de estados)
+### UC-02: Evoluir estado da ordem de venda (via máquina finita de estados)
 
 ```
 Client          API Gateway      Orders Svc                      Audit Svc
