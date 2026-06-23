@@ -1,2 +1,6 @@
+api-gateway/build
+api-gateway/dist
 services/**/build
 services/**/dist
+shared/build
+shared/dist
