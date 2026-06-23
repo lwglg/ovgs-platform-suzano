@@ -12,7 +12,7 @@ services:
     env_file:
       - ./database/.database.env
     volumes:
-      - pgsql-data:/var/lib/pgsql/pgdata
+      - postgres-data:/var/lib/pgsql/pgdata
       - '/etc/timezone:/etc/timezone:ro'
       - '/etc/localtime:/etc/localtime:ro'
     ports:
@@ -38,10 +38,146 @@ services:
       - default-dev-net
     restart: unless-stopped
 
+  customers-service:
+    container_name: ovgs-platform-customers-svc-ctnr
+    image: suzano/ovgs-platform-customers-svc:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/backend/Dockerfile.service
+      args:
+        SERVICE: customers
+    restart: unless-stopped
+    environment:
+      DB_NAME: customers_db
+    env_file:
+      - ./backend/.shared.env
+    networks:
+      - default-dev-net
+    depends_on:
+      database:
+        condition: service_healthy
+      msgbroker:
+        condition: service_healthy
+
+  transportation-service:
+    container_name: ovgs-platform-transportation-svc-ctnr
+    image: suzano/ovgs-platform-transportation-svc:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/backend/Dockerfile.service
+      args:
+        SERVICE: transportation
+    restart: unless-stopped
+    environment:
+      DB_NAME: transportation_db
+    env_file:
+      - ./backend/.shared.env
+    networks:
+      - default-dev-net
+    depends_on:
+      database:
+        condition: service_healthy
+      msgbroker:
+        condition: service_healthy
+
+  items-service:
+    container_name: ovgs-platform-items-svc-ctnr
+    image: suzano/ovgs-platform-items-svc:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/backend/Dockerfile.service
+      args:
+        SERVICE: items
+    restart: unless-stopped
+    environment:
+      DB_NAME: items_db
+    env_file:
+      - ./backend/.shared.env
+    networks:
+      - default-dev-net
+    depends_on:
+      database:
+        condition: service_healthy
+      msgbroker:
+        condition: service_healthy
+
+  orders-service:
+    container_name: ovgs-platform-orders-svc-ctnr
+    image: suzano/ovgs-platform-orders-svc:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/backend/Dockerfile.service
+      args:
+        SERVICE: orders
+    restart: unless-stopped
+    environment:
+      DB_NAME: orders_db
+    env_file:
+      - ./backend/.shared.env
+    networks:
+      - default-dev-net
+    depends_on:
+      database:
+        condition: service_healthy
+      msgbroker:
+        condition: service_healthy
+      customers-service:
+        condition: service_started
+      items-service:
+        condition: service_started
+
+  audit-service:
+    container_name: ovgs-platform-audit-svc-ctnr
+    image: suzano/ovgs-platform-audit-svc:latest
+    build:
+      context: ../../..
+      dockerfile: ./infra/docker/develop/backend/Dockerfile.service
+      args:
+        SERVICE: audit
+    restart: unless-stopped
+    environment:
+      DB_NAME: audit_db
+    env_file:
+      - ./backend/.shared.env
+    networks:
+      - default-dev-net
+    depends_on:
+      database:
+        condition: service_healthy
+      msgbroker:
+        condition: service_healthy
+
+  api-gateway:
+    container_name: ovgs-platform-api-gateway-ctnr
+    image: suzano/ovgs-platform-api-gateway:latest
+    build:
+      context: .
+      dockerfile: ./infra/docker/develop/backend/Dockerfile.gateway
+    restart: unless-stopped
+    env_file:
+      - ./backend/shared.env
+    ports:
+      - "3000:3000"
+    networks:
+      - default-dev-net
+    depends_on:
+      msgbroker:
+        condition: service_healthy
+      customers-service:
+        condition: service_started
+      transportation-service:
+        condition: service_started
+      items-service:
+        condition: service_started
+      orders-service:
+        condition: service_started
+      audit-service:
+        condition: service_started
+
 networks:
   default-dev-net:
     driver: bridge
 
 volumes:
-  pgsql-data:
+  postgres-data:
   nats-data:
