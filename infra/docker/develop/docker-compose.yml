@@ -54,10 +54,12 @@ services:
     networks:
       - default-dev-net
     depends_on:
-      database:
-        condition: service_healthy
-      msgbroker:
-        condition: service_healthy
+      - database
+      - msgbroker
+      # database:
+        # condition: service_healthy
+      # msgbroker:
+        # condition: service_healthy
 
   transportation-service:
     container_name: ovgs-platform-transportation-svc-ctnr
@@ -75,10 +77,12 @@ services:
     networks:
       - default-dev-net
     depends_on:
-      database:
-        condition: service_healthy
-      msgbroker:
-        condition: service_healthy
+      - database
+      - msgbroker
+      # database:
+      #   condition: service_healthy
+      # msgbroker:
+      #   condition: service_healthy
 
   items-service:
     container_name: ovgs-platform-items-svc-ctnr
@@ -96,10 +100,12 @@ services:
     networks:
       - default-dev-net
     depends_on:
-      database:
-        condition: service_healthy
-      msgbroker:
-        condition: service_healthy
+      - database
+      - msgbroker
+      # database:
+      #   condition: service_healthy
+      # msgbroker:
+      #   condition: service_healthy
 
   orders-service:
     container_name: ovgs-platform-orders-svc-ctnr
@@ -117,14 +123,18 @@ services:
     networks:
       - default-dev-net
     depends_on:
-      database:
-        condition: service_healthy
-      msgbroker:
-        condition: service_healthy
-      customers-service:
-        condition: service_started
-      items-service:
-        condition: service_started
+      - database
+      - msgbroker
+      - customers-service
+      - items-service
+      # database:
+      #   condition: service_healthy
+      # msgbroker:
+      #   condition: service_healthy
+      # customers-service:
+      #   condition: service_started
+      # items-service:
+      #   condition: service_started
 
   audit-service:
     container_name: ovgs-platform-audit-svc-ctnr
@@ -142,10 +152,12 @@ services:
     networks:
       - default-dev-net
     depends_on:
-      database:
-        condition: service_healthy
-      msgbroker:
-        condition: service_healthy
+      - database
+      - msgbroker
+      # database:
+      #   condition: service_healthy
+      # msgbroker:
+      #   condition: service_healthy
 
   api-gateway:
     container_name: ovgs-platform-api-gateway-ctnr
@@ -161,18 +173,24 @@ services:
     networks:
       - default-dev-net
     depends_on:
-      msgbroker:
-        condition: service_healthy
-      customers-service:
-        condition: service_started
-      transportation-service:
-        condition: service_started
-      items-service:
-        condition: service_started
-      orders-service:
-        condition: service_started
-      audit-service:
-        condition: service_started
+      - msgbroker
+      - customers-service
+      - transportation-service
+      - items-service
+      - orders-service
+      - audit-service
+      # msgbroker:
+      #   condition: service_healthy
+      # customers-service:
+      #   condition: service_started
+      # transportation-service:
+      #   condition: service_started
+      # items-service:
+      #   condition: service_started
+      # orders-service:
+      #   condition: service_started
+      # audit-service:
+      #   condition: service_started
 
 networks:
   default-dev-net:
