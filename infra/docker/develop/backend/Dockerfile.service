@@ -2,19 +2,19 @@ FROM node:24-alpine AS deps
 
 WORKDIR /app
 
-COPY package.json package-lock.json*    ./
-COPY shared/package.json                ./shared/
+COPY ./backend/package.json package-lock.json*    ./
+COPY ./backend/shared/package.json                ./shared/
 
 ARG SERVICE
 
-COPY services/${SERVICE}/package.json   ./services/${SERVICE}/
+COPY ./backend/services/${SERVICE}/package.json   ./services/${SERVICE}/
 
 RUN npm install --ignore-scripts
 
 FROM deps AS build-shared
 
-COPY shared/src                         ./shared/src/
-COPY shared/tsconfig.json               ./shared/
+COPY ./backend/shared/src                         ./shared/src/
+COPY ./backend/shared/tsconfig.json               ./shared/
 
 RUN cd shared && npx tsc
 
@@ -22,8 +22,8 @@ FROM build-shared AS build-service
 
 ARG SERVICE
 
-COPY services/${SERVICE}/src            ./services/${SERVICE}/src/
-COPY services/${SERVICE}/tsconfig.json  ./services/${SERVICE}/
+COPY ./backend/services/${SERVICE}/src            ./services/${SERVICE}/src/
+COPY ./backend/services/${SERVICE}/tsconfig.json  ./services/${SERVICE}/
 
 RUN cd services/${SERVICE} && npx tsc
 
