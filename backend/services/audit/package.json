@@ -14,6 +14,7 @@
     "@nestjs/microservices": "^10.3.0",
     "@nestjs/typeorm": "^10.0.2",
     "@shipping/shared": "^1.0.0",
+    "nats": "^2.29.3",
     "pg": "^8.11.3",
     "reflect-metadata": "^0.2.1",
     "rxjs": "^7.8.1",

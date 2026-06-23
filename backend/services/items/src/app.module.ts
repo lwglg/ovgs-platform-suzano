@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ItemsModule } from './items/items.module';
 import { Item } from './items/items.entity';
-import { SeederService } from './seed/seeder.service';
 
 @Module({
     imports: [
@@ -18,6 +17,5 @@ import { SeederService } from './seed/seeder.service';
         }),
         ItemsModule,
     ],
-    providers: [SeederService],
 })
 export class AppModule {}
