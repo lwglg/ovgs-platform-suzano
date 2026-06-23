@@ -2,27 +2,25 @@
  * Integration Test: Full Shipping Order Lifecycle
  *
  * Tests the complete order lifecycle end-to-end through the API Gateway HTTP
- * layer, with the NATS client mocked at the module boundary. This validates:
+ * layer, with the NATS client mocked at the module boundary. Validates:
  *
- *  1. POST /orders                                 → create order (CREATED)
- *  2. PATCH /orders/:id/status                     → advance to PLANNED
- *  3. POST /orders/:id/schedule                    → set delivery date + service window
- *  4. PATCH /orders/:id/status                     → advance to SCHEDULED
- *  5. PATCH /orders/:id/status                     → advance to IN_TRANSPORT
- *  6. PATCH /orders/:id/status                     → advance to DELIVERED
- *  7. GET  /orders/:id/audit                       → verify audit trail returned
- *  8. GET  /orders?status=DELIVERED&customerId=... → filter works
+ *  1. POST   /orders              → create order (CREATED)
+ *  2. PATCH  /orders/:id/status   → advance to PLANNED
+ *  3. POST   /orders/:id/schedule → set delivery date + service window
+ *  4. PATCH  /orders/:id/status   → advance SCHEDULED → IN_TRANSPORT → DELIVERED
+ *  5. GET    /orders/:id/audit    → full audit trail returned
+ *  6. GET    /orders?filters      → filter by status + customerId
+ *  7. PATCH  /orders/:id/reschedule
  *
- * Also tests negative cases:
- *  - 400 on illegal FSM transition
+ * Negative cases:
+ *  - 400 on illegal FSM transition (microservice rejects)
  *  - 404 on unknown order ID
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { ClientProxy } from '@nestjs/microservices';
 import { APP_FILTER } from '@nestjs/core';
-import request from 'supertest';
 import { of, throwError } from 'rxjs';
+import supertest from 'supertest';
 
 import { CustomersController } from '../src/customers/customers.controller';
 import { TransportationController } from '../src/transportation/transportation.controller';
@@ -32,19 +30,20 @@ import { AuditController } from '../src/audit/audit.controller';
 import { AllExceptionsFilter } from '../src/common/rpc-exception.filter';
 import { NATS_SUBJECTS, OrderStatus } from '@shipping/shared';
 
-// ── Fixtures ─────────────────────────────────────────────────────────────────
+// ── Fixtures ──────────────────────────────────────────────────────────────────
 
 const ORDER_ID = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
 const CUSTOMER_ID = 'c1000000-0000-0000-0000-000000000001';
 const TRANSPORT_ID = 't2000000-0000-0000-0000-000000000002';
 const ITEM_ID = 'a3000000-0000-0000-0000-000000000003';
 
-function makeOrderResponse(status: OrderStatus, extra: Record<string, unknown> = {}) {
+function makeOrder(status: OrderStatus, extra: Record<string, unknown> = {}) {
     return {
         id: ORDER_ID,
         customerId: CUSTOMER_ID,
         transportationTypeId: TRANSPORT_ID,
         status,
+        schedulingConfirmed: false,
         items: [{ id: 'oi-1', itemId: ITEM_ID, sku: 'ELET-001', name: 'TV 4K', quantity: 1 }],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -56,7 +55,7 @@ const AUDIT_TRAIL = [
     {
         id: 'audit-1',
         actionType: 'ORDER_CREATED',
-        affectedEntity: 'Order',
+        affectedEntity: 'ShippingOrder',
         affectedEntityId: ORDER_ID,
         previousState: null,
         newState: { status: 'CREATED' },
@@ -65,7 +64,7 @@ const AUDIT_TRAIL = [
     {
         id: 'audit-2',
         actionType: 'ORDER_STATUS_CHANGED',
-        affectedEntity: 'Order',
+        affectedEntity: 'ShippingOrder',
         affectedEntityId: ORDER_ID,
         previousState: { status: 'CREATED' },
         newState: { status: 'PLANNED' },
@@ -77,13 +76,10 @@ const AUDIT_TRAIL = [
 
 describe('API Gateway — Full Order Lifecycle (Integration)', () => {
     let app: INestApplication;
-    let natsClient: jest.Mocked<Partial<ClientProxy>>;
+    let natsClient: { send: jest.Mock; emit: jest.Mock };
 
     beforeAll(async () => {
-        natsClient = {
-            send: jest.fn(),
-            emit: jest.fn(),
-        };
+        natsClient = { send: jest.fn(), emit: jest.fn() };
 
         const module: TestingModule = await Test.createTestingModule({
             controllers: [
@@ -110,13 +106,15 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
     });
     afterEach(() => jest.clearAllMocks());
 
-    // ── 1. Create order ───────────────────────────────────────────────────────
+    const http = () => supertest(app.getHttpServer());
+
+    // ── 1. Create order ─────────────────────────────────────────────────────────
 
     describe('POST /api/v1/orders — Create order', () => {
-        it('should return 201 with CREATED status', async () => {
-            natsClient.send!.mockReturnValue(of(makeOrderResponse(OrderStatus.CREATED)));
+        it('returns 201 with CREATED status and correct shape', async () => {
+            natsClient.send.mockReturnValue(of(makeOrder(OrderStatus.CREATED)));
 
-            const res = await request(app.getHttpServer())
+            const res = await http()
                 .post('/api/v1/orders')
                 .send({
                     customerId: CUSTOMER_ID,
@@ -127,17 +125,21 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
 
             expect(res.body.id).toBe(ORDER_ID);
             expect(res.body.status).toBe(OrderStatus.CREATED);
-            expect(natsClient.send).toHaveBeenCalledWith(NATS_SUBJECTS.ORDER_CREATE, expect.any(Object));
+            expect(res.body.items).toHaveLength(1);
+            expect(natsClient.send).toHaveBeenCalledWith(
+                NATS_SUBJECTS.ORDER_CREATE,
+                expect.objectContaining({ customerId: CUSTOMER_ID }),
+            );
         });
     });
 
-    // ── 2. Advance CREATED → PLANNED ─────────────────────────────────────────
+    // ── 2. Advance CREATED → PLANNED ────────────────────────────────────────────
 
     describe('PATCH /api/v1/orders/:id/status — Advance to PLANNED', () => {
-        it('should return updated order with PLANNED status', async () => {
-            natsClient.send!.mockReturnValue(of(makeOrderResponse(OrderStatus.PLANNED)));
+        it('returns 200 with PLANNED status', async () => {
+            natsClient.send.mockReturnValue(of(makeOrder(OrderStatus.PLANNED)));
 
-            const res = await request(app.getHttpServer())
+            const res = await http()
                 .patch(`/api/v1/orders/${ORDER_ID}/status`)
                 .send({ status: OrderStatus.PLANNED })
                 .expect(200);
@@ -150,19 +152,19 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
         });
     });
 
-    // ── 3. Schedule delivery ──────────────────────────────────────────────────
+    // ── 3. Schedule delivery ─────────────────────────────────────────────────────
 
     describe('POST /api/v1/orders/:id/schedule — Set delivery schedule', () => {
-        it('should persist delivery date and service window', async () => {
-            const scheduledOrder = makeOrderResponse(OrderStatus.PLANNED, {
+        it('returns scheduled order with confirmed flag and delivery date', async () => {
+            const scheduled = makeOrder(OrderStatus.PLANNED, {
                 deliveryDate: '2025-03-15',
                 serviceWindowStart: '08:00',
                 serviceWindowEnd: '12:00',
                 schedulingConfirmed: true,
             });
-            natsClient.send!.mockReturnValue(of(scheduledOrder));
+            natsClient.send.mockReturnValue(of(scheduled));
 
-            const res = await request(app.getHttpServer())
+            const res = await http()
                 .post(`/api/v1/orders/${ORDER_ID}/schedule`)
                 .send({
                     deliveryDate: '2025-03-15',
@@ -173,57 +175,54 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
 
             expect(res.body.deliveryDate).toBe('2025-03-15');
             expect(res.body.schedulingConfirmed).toBe(true);
+            expect(natsClient.send).toHaveBeenCalledWith(
+                NATS_SUBJECTS.ORDER_SCHEDULE,
+                expect.objectContaining({ id: ORDER_ID }),
+            );
         });
     });
 
-    // ── 4–6. Advance through remaining states ────────────────────────────────
+    // ── 4. Full status progression SCHEDULED → IN_TRANSPORT → DELIVERED ──────────
 
-    describe('PATCH /api/v1/orders/:id/status — Full status progression', () => {
-        const progression: [OrderStatus, number][] = [
-            [OrderStatus.SCHEDULED, 200],
-            [OrderStatus.IN_TRANSPORT, 200],
-            [OrderStatus.DELIVERED, 200],
-        ];
+    describe('PATCH /api/v1/orders/:id/status — Full status chain', () => {
+        const chain: OrderStatus[] = [OrderStatus.SCHEDULED, OrderStatus.IN_TRANSPORT, OrderStatus.DELIVERED];
 
-        test.each(progression)('advance to %s → HTTP %d', async (status, expectedCode) => {
-            natsClient.send!.mockReturnValue(of(makeOrderResponse(status)));
+        test.each(chain)('advance to %s → HTTP 200', async (status) => {
+            natsClient.send.mockReturnValue(of(makeOrder(status)));
 
-            const res = await request(app.getHttpServer())
-                .patch(`/api/v1/orders/${ORDER_ID}/status`)
-                .send({ status })
-                .expect(expectedCode);
+            const res = await http().patch(`/api/v1/orders/${ORDER_ID}/status`).send({ status }).expect(200);
 
             expect(res.body.status).toBe(status);
         });
     });
 
-    // ── 7. Audit trail ────────────────────────────────────────────────────────
+    // ── 5. Audit trail ───────────────────────────────────────────────────────────
 
-    describe('GET /api/v1/orders/:id/audit — Retrieve audit trail', () => {
-        it('should return all audit events for the order in chronological order', async () => {
-            natsClient.send!.mockReturnValue(of(AUDIT_TRAIL));
+    describe('GET /api/v1/orders/:id/audit — Full audit trail', () => {
+        it('returns all events chronologically with correct action types', async () => {
+            natsClient.send.mockReturnValue(of(AUDIT_TRAIL));
 
-            const res = await request(app.getHttpServer()).get(`/api/v1/orders/${ORDER_ID}/audit`).expect(200);
+            const res = await http().get(`/api/v1/orders/${ORDER_ID}/audit`).expect(200);
 
             expect(Array.isArray(res.body)).toBe(true);
             expect(res.body).toHaveLength(2);
             expect(res.body[0].actionType).toBe('ORDER_CREATED');
+            expect(res.body[0].previousState).toBeNull();
             expect(res.body[1].actionType).toBe('ORDER_STATUS_CHANGED');
             expect(res.body[1].previousState.status).toBe('CREATED');
             expect(res.body[1].newState.status).toBe('PLANNED');
-
             expect(natsClient.send).toHaveBeenCalledWith('audit.findByOrderId', ORDER_ID);
         });
     });
 
-    // ── 8. Filter orders ──────────────────────────────────────────────────────
+    // ── 6. Filter orders ─────────────────────────────────────────────────────────
 
-    describe('GET /api/v1/orders — Filter by status and customerId', () => {
-        it('should forward query params to orders microservice', async () => {
-            const listResponse = { data: [makeOrderResponse(OrderStatus.DELIVERED)], total: 1 };
-            natsClient.send!.mockReturnValue(of(listResponse));
+    describe('GET /api/v1/orders — Filtering', () => {
+        it('forwards status + customerId query params and returns paginated list', async () => {
+            const listResponse = { data: [makeOrder(OrderStatus.DELIVERED)], total: 1 };
+            natsClient.send.mockReturnValue(of(listResponse));
 
-            const res = await request(app.getHttpServer())
+            const res = await http()
                 .get('/api/v1/orders')
                 .query({ status: 'DELIVERED', customerId: CUSTOMER_ID, page: 1, limit: 10 })
                 .expect(200);
@@ -231,52 +230,50 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
             expect(res.body.total).toBe(1);
             expect(res.body.data[0].status).toBe(OrderStatus.DELIVERED);
 
-            const sentPayload = (natsClient.send as jest.Mock).mock.calls[0][1];
-            expect(sentPayload.status).toBe('DELIVERED');
-            expect(sentPayload.customerId).toBe(CUSTOMER_ID);
+            const [subject, payload] = natsClient.send.mock.calls[0];
+            expect(subject).toBe(NATS_SUBJECTS.ORDER_FIND_ALL);
+            expect(payload.status).toBe('DELIVERED');
+            expect(payload.customerId).toBe(CUSTOMER_ID);
+        });
+
+        it('supports filtering by transportationTypeId', async () => {
+            natsClient.send.mockReturnValue(of({ data: [], total: 0 }));
+
+            await http().get('/api/v1/orders').query({ transportationTypeId: TRANSPORT_ID }).expect(200);
+
+            const [, payload] = natsClient.send.mock.calls[0];
+            expect(payload.transportationTypeId).toBe(TRANSPORT_ID);
+        });
+
+        it('supports filtering by date', async () => {
+            natsClient.send.mockReturnValue(of({ data: [], total: 0 }));
+
+            await http().get('/api/v1/orders').query({ date: '2025-03-15' }).expect(200);
+
+            const [, payload] = natsClient.send.mock.calls[0];
+            expect(payload.date).toBe('2025-03-15');
         });
     });
 
-    // ── Negative: illegal FSM transition (microservice rejects) ───────────────
+    // ── 7. Reschedule ─────────────────────────────────────────────────────────────
 
-    describe('Illegal FSM transition — 400 from microservice', () => {
-        it('should propagate 400 error from orders service to HTTP client', async () => {
-            const rpcError = { statusCode: 400, message: 'Invalid status transition: CREATED → DELIVERED' };
-            natsClient.send!.mockReturnValue(throwError(() => rpcError));
-
-            await request(app.getHttpServer())
-                .patch(`/api/v1/orders/${ORDER_ID}/status`)
-                .send({ status: OrderStatus.DELIVERED })
-                .expect(400);
-        });
-    });
-
-    // ── Negative: order not found ─────────────────────────────────────────────
-
-    describe('Order not found — 404 from microservice', () => {
-        it('should return 404 when order does not exist', async () => {
-            const rpcError = { statusCode: 404, message: 'Order ghost-id not found' };
-            natsClient.send!.mockReturnValue(throwError(() => rpcError));
-
-            await request(app.getHttpServer()).get('/api/v1/orders/ghost-id').expect(404);
-        });
-    });
-
-    // ── Reschedule ────────────────────────────────────────────────────────────
-
-    describe('PATCH /api/v1/orders/:id/reschedule — Reschedule an order', () => {
-        it('should update delivery date and keep schedulingConfirmed = true', async () => {
-            const rescheduled = makeOrderResponse(OrderStatus.SCHEDULED, {
+    describe('PATCH /api/v1/orders/:id/reschedule — Reschedule', () => {
+        it('updates delivery date and keeps schedulingConfirmed true', async () => {
+            const rescheduled = makeOrder(OrderStatus.SCHEDULED, {
                 deliveryDate: '2025-04-01',
                 serviceWindowStart: '13:00',
                 serviceWindowEnd: '18:00',
                 schedulingConfirmed: true,
             });
-            natsClient.send!.mockReturnValue(of(rescheduled));
+            natsClient.send.mockReturnValue(of(rescheduled));
 
-            const res = await request(app.getHttpServer())
+            const res = await http()
                 .patch(`/api/v1/orders/${ORDER_ID}/reschedule`)
-                .send({ deliveryDate: '2025-04-01', serviceWindowStart: '13:00', serviceWindowEnd: '18:00' })
+                .send({
+                    deliveryDate: '2025-04-01',
+                    serviceWindowStart: '13:00',
+                    serviceWindowEnd: '18:00',
+                })
                 .expect(200);
 
             expect(res.body.deliveryDate).toBe('2025-04-01');
@@ -285,6 +282,50 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
                 NATS_SUBJECTS.ORDER_RESCHEDULE,
                 expect.objectContaining({ id: ORDER_ID }),
             );
+        });
+    });
+
+    // ── Negative: illegal FSM transition ──────────────────────────────────────────
+
+    describe('Illegal FSM transition — error propagation', () => {
+        it('propagates 400 from microservice to HTTP client', async () => {
+            const rpcError = {
+                statusCode: 400,
+                message: 'Invalid status transition: CREATED → DELIVERED',
+                error: 'Bad Request',
+            };
+            natsClient.send.mockReturnValue(throwError(() => rpcError));
+
+            await http().patch(`/api/v1/orders/${ORDER_ID}/status`).send({ status: OrderStatus.DELIVERED }).expect(400);
+        });
+    });
+
+    // ── Negative: order not found ─────────────────────────────────────────────────
+
+    describe('Order not found', () => {
+        it('returns 404 when order does not exist', async () => {
+            const rpcError = {
+                statusCode: 404,
+                message: 'ShippingOrder ghost-id not found',
+                error: 'Not Found',
+            };
+            natsClient.send.mockReturnValue(throwError(() => rpcError));
+
+            await http().get('/api/v1/orders/ghost-id').expect(404);
+        });
+    });
+
+    // ── Single order detail ───────────────────────────────────────────────────────
+
+    describe('GET /api/v1/orders/:id — Single order detail', () => {
+        it('returns full order with items', async () => {
+            natsClient.send.mockReturnValue(of(makeOrder(OrderStatus.CREATED)));
+
+            const res = await http().get(`/api/v1/orders/${ORDER_ID}`).expect(200);
+
+            expect(res.body.id).toBe(ORDER_ID);
+            expect(Array.isArray(res.body.items)).toBe(true);
+            expect(natsClient.send).toHaveBeenCalledWith(NATS_SUBJECTS.ORDER_FIND_ONE, ORDER_ID);
         });
     });
 });
