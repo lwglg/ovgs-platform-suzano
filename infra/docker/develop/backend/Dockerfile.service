@@ -23,7 +23,8 @@ FROM build-shared AS build-service
 ARG SERVICE
 
 COPY ./backend/services/${SERVICE}/src            ./services/${SERVICE}/src/
-COPY ./backend/services/${SERVICE}/tsconfig.json  ./services/${SERVICE}/
+COPY ./backend/services/${SERVICE}/tsconfig.base.json*  ./services/${SERVICE}/tsconfig.base.json
+COPY ./backend/services/${SERVICE}/tsconfig.json  ./services/${SERVICE}/tsconfig.json
 
 RUN cd services/${SERVICE} && npx tsc
 
