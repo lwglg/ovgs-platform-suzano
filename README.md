@@ -2,55 +2,77 @@
 
 ![CI | Code Analysis](https://github.com/lwglg/ovgs-platform-suzano/actions/workflows/ci.yml/badge.svg)
 
-Web service que fornece uma API RESTful para o gerenciamento de ordens de vendas. Parte prática da avaliação técnica para a posição de Engenheiro de Software Sênior na Suzano.
+Plataforma de software que fornece uma interface para o gerenciamento de ordens de vendas, em todo o seu ciclo de vida. Parte prática da avaliação técnica para a posição de Engenheiro de Software Sênior na [Suzano](https://www.suzano.com.br/).
 
 ## Conteúdo
 
-- [Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`)](#sistema-de-gestão-de-ordens-de-venda-ovgs-platform-suzano)
-  - [Conteúdo](#conteúdo)
-  - [Preliminares](#preliminares)
-  - [O projeto](#o-projeto)
-    - [Topologia](#topologia)
-    - [Ambientes](#ambientes)
-      - [Desenvolvimento](#desenvolvimento)
-      - [Produção](#produção)
-  - [Manipulação do projeto](#manipulação-do-projeto)
-    - [Startup](#startup)
-      - [Desenvolvimento](#desenvolvimento-1)
-    - [Shutdown](#shutdown)
-  - [O que deseja fazer?](#o-que-deseja-fazer)
+<!-- TOC -->
 
+- [Sistema de Gestão de Ordens de Venda ovgs-platform-suzano](#sistema-de-gest%C3%A3o-de-ordens-de-venda-ovgs-platform-suzano)
+    - [Conteúdo](#conte%C3%BAdo)
+    - [Preliminares](#preliminares)
+        - [Construção do ambiente](#constru%C3%A7%C3%A3o-do-ambiente)
+        - [Teste do ambiente quick smoke test](#teste-do-ambiente-quick-smoke-test)
+    - [O projeto](#o-projeto)
+        - [Topologia](#topologia)
+        - [Ambientes](#ambientes)
+            - [Desenvolvimento](#desenvolvimento)
+            - [Produção](#produ%C3%A7%C3%A3o)
+    - [Manipulação do projeto](#manipula%C3%A7%C3%A3o-do-projeto)
+        - [Startup](#startup)
+            - [Desenvolvimento](#desenvolvimento)
+        - [Shutdown](#shutdown)
+    - [O que deseja fazer?](#o-que-deseja-fazer)
+
+<!-- /TOC -->
 
 ## Preliminares
 
 Esse projeto foi desenvolvido utilizando as seguintes ferramentas:
 
 
-- Node.js, versão 24.12.0 ou superior; 
-- - Node Version Manager (`nvm`): Utilizado para instalar o Node.js localmente. Instruções para a instalação do gerenciador encontram-se [aqui](https://github.com/nvm-sh/nvm#installing-and-updating).
-  - [PNPM (`pnpm`)](https://pnpm.io/pt/installation): Consome os arquivos [`backend/package.json`](./backend/package.json) e [`backend/pnpm=lock.yaml`](./backend/pnpm-lock.yaml) para instalar as dependências e manter o histórico de versionamento das mesmas.
-- [Docker Engine](https://docs.docker.com/engine/install/ubuntu/): v29.5.3 (build d1c06ef) ou superior:
+- **Node.js**, versão 24.12.0 ou superior; 
+  - **Node Version Manager (`nvm`)**: v11.17.0 ou superior. Utilizado para instalar o Node.js localmente. Instruções para a instalação do gerenciador encontram-se [aqui](https://github.com/nvm-sh/nvm#installing-and-updating).
+    - **Instalação em Windows no NVM e do Node (_no root privileges_)**: Esste [artigo](https://dev.to/cezarmezzalira/instalando-o-nvm-sem-privilegios-administrativos-no-windows-1011-23k7) possui um passo-a-passo intuitivo caso o desenvolvedor não tenha privilégios de administrador para instalar o Node.js no Windows;
+    - [**Node Package Manager (`pnpm`)**](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm): Consome os arquivos [`backend/package.json`](./backend/package.json) para instalar as dependências e manter o histórico de versionamento das mesmas.    
+- [**Docker Engine**](https://docs.docker.com/engine/install/ubuntu/): v29.5.3 (build d1c06ef) ou superior:
     - [Comando `docker` sem ser `sudo`](https://docs.docker.com/engine/install/linux-postinstall/). Opcional;
-- [Docker Compose](https://docs.docker.com/compose/install/linux/): v5.1.4 ou superior;
-- [GNU Make](https://www.gnu.org/software/make/): v4.3 ou superior.
+- [**Docker Compose**](https://docs.docker.com/compose/install/linux/): v5.1.4 ou superior;
+- [**GNU Make**](https://www.gnu.org/software/make/): v4.3 ou superior.
 
 
-Com o `nvm` devidamente instalado e configurado, deverão ser instalada a versão do Node.js adequada e as dependências de projeto do backend. Com efeito, na raíz do projeto, executar:
+### Construção do ambiente
 
-- Construção do ambiente virtual:
+Com o `nvm` devidamente instalado e configurado, deverão ser instalada a versão do Node.js adequada e as dependências de projeto do backend. Com efeito, na pasta `backend`, executar:
+
+- Instalando a versão específica do Node.js e verificando a versão:
 ```bash
-uv python install 3.12.9
-uv venv
+nvm install 24.12.0
 ```
 
-- Activating the local environment (optional):
+- Atualizando (para o terminal em questão) a versão do NPM:
 ```bash
-source .venv/bin/activate
+npm i -g npm@11.17.0
 ```
 
-- Instalando packages:
+- Instalando dependências do diretório `backend` e de seus respectivos workspaces:
 ```bash
-uv pip install -r pyproject.toml
+npm install --workspaces   # Deps de api-gateway, shared e services
+```
+
+### Teste do ambiente (_quick smoke test_)
+
+Com as dependências de projeto instaladas, o que pode ser feito para de fato checar se tudo está em ordem, a nível de node é executar os testes unitários () e de integração
+
+- Testes unitários (serviço `orders`):
+
+```bash
+cd services/orders && npx jest
+```
+
+- Teste de integração (serviço `api-gateway`):
+```bash
+cd ../api-gateway && npx jest --testPathPattern=integration
 ```
 
 ## O projeto
@@ -73,7 +95,15 @@ Para este projeto em particular, adaptei esse esquema da seguinte forma:
 │   └── production                  # Estrutura similar para produção)
 │       └── ...
 ├── resources                       # Recursos estáticos associados à documentação do projeto e correlatos
-├── backend                         # Implementação NestJS do backend propriamente dita
+├── backend                         # Implementação do backend propriamente dita
+│   ├── api-gateway                 # Aplicação NestJS, gateway de API RESTful
+│   ├── services                    # Microserviços NestJS
+│   │   ├── audit                   # Auditoria
+│   │   ├── customers               # Clientes
+│   │   ├── items                   # Tipos de transporte
+│   │   ├── orders                  # Ordens de venda
+│   │   └── transportation          # Tipos de transporte
+│   └── shared                      # Código-fonte comum aos outros serviços
 ├── scripts                         # Pasta com scripts que facilitam a automação do projeto
 ├── Makefile                        # Agrega os comandos 'make' que facilitam a manipulação do Docker Compose e dos scripts na pasta supracitada
 └── README.md                       # Raíz da documentação
@@ -98,13 +128,15 @@ O ambiente de desenvolvimento, construído nesse repositório, foi pensado de fo
 Abaixo uma representação diagramática dessa estrutura.
 
 <details>
-<summary>Mostrar diagrama da topologia</summary>
+<summary><big>Mostrar diagrama da topologia</big></summary>
 
 ![Topologia do projeto - DEV](./resources/docs/images/docker-topology-develop.png)
 
 </details>
 
+
 > [!NOTE]
+>
 > Esse diagrama foi gerado com o [`docker-compose-viz`](https://github.com/pmsipilot/docker-compose-viz), que é um gerador de grafos direcionados, que recebe como entrada o manifesto YML do Docker Compose para os serviços em questão. Para gerar ou atualizar o diagrama acima, basta executar:
 > 
 > ```bash
@@ -124,13 +156,6 @@ Segue abaixo uma listagem das assinaturas de URL, para as diferentes redes:
         </tr>
     </thead>
     <tbody>
-        <tr>
-            <td>backend</td>
-            <td>Aplicação de backend, formada por microsserviços NestJS</td>
-            <td>TCP,HTTP</td>
-            <td>http://localhost:3000</td>
-            <td>http://backend:3000</td>
-        </tr>
         <tr>
             <td>database</td>
             <td>Servidor de banco de dados relacional, em PostgreSQL</td>
@@ -153,12 +178,54 @@ Segue abaixo uma listagem das assinaturas de URL, para as diferentes redes:
               - http://msgbroker:8222 <br/>
             </td>
         </tr>
+        <tr>
+            <td>api-gateway</td>
+            <td>Aplicação NestJS, que fornece a API RESTful para comunuicação com clientes</td>
+            <td>TCP,HTTP</td>
+            <td>http://localhost:3000</td>
+            <td>http://api-gateway:3000</td>
+        </tr>
+        <tr>
+            <td>audit-service</td>
+            <td>Microsserviço NestJS, que captura e processa eventos de auditoria</td>
+            <td>TCP,HTTP</td>
+            <td>N/A (interna à rede Docker)</td>
+            <td>N/A (interna à rede Docker)</td>
+        </tr>
+        <tr>
+            <td>consumers-service</td>
+            <td>Microsserviço NestJS, que gerencia dados de clientes que criam ordens de venda</td>
+            <td>TCP,HTTP</td>
+            <td>N/A (interna à rede Docker)</td>
+            <td>N/A (interna à rede Docker)</td>
+        </tr>
+        <tr>
+            <td>transportation-service</td>
+            <td>Microsserviço NestJS, que gerencia dados de tipos de transporte</td>
+            <td>TCP,HTTP</td>
+            <td>N/A (interna à rede Docker)</td>
+            <td>N/A (interna à rede Docker)</td>
+        </tr>
+        <tr>
+            <td>items-service</td>
+            <td>Microsserviço NestJS, que gerencia dados de itens para ordens de venda</td>
+            <td>TCP,HTTP</td>
+            <td>N/A (interna à rede Docker)</td>
+            <td>N/A (interna à rede Docker)</td>
+        </tr>
+        <tr>
+            <td>orders-service</td>
+            <td>Microsserviço NestJS central, que gerencia o ciclo de vida de uma ordem de venda</td>
+            <td>TCP,HTTP</td>
+            <td>N/A (interna à rede Docker)</td>
+            <td>N/A (interna à rede Docker)</td>
+        </tr>
     </tbody>
 </table>
 
 > [!IMPORTANT]
-> - Concernindo as URLs supracitadas, as **externas** são classificadas assim pois são **externas à rede do Docker**, e.g. quando a aplicação FastAPI está sendo rodada localmente na máquina.
-> - Similarmente, uma URL é dita **interna** pois é **interna à rede do Docker**, e.g. quando tanto a aplicação Spring Boot quanto o servidor MySQL estão rodando em seus conteineres, um se comunicando com o outro via TCP.
+> - Concernindo as URLs supracitadas, as **externas** são classificadas assim pois são **externas à rede do Docker**, e.g. quando o gateway de API e os serviços interfaceados por ele estão sendo rodados localmente na máquina.
+> - Similarmente, uma URL é dita **interna** pois é **interna à rede do Docker**, e.g. quando tanto os microsserviços quando os serviços de apoio (PostgreSQL e NATS) estão rodando em seus conteineres, um se comunicando com o outro via TCP/IP.
 
 #### Produção
 
@@ -177,7 +244,7 @@ Na raíz do projeto, execute os seguintes comandos:
 $ make build env=dev                # Realiza o build das imagens de todos os serviços, em ./infra/docker/develop/[nome-do-serviço]/Dockerfile
 $ make start env=dev c=database     # Inicia o banco de dados PostgreSQL, em modo detached (sem logs)  
 $ make start env=dev c=msgbroker    # Inicia o message broker NATS, em modo detached (sem logs)
-$ make start env=dev c=backend      # Iniciam os serviços NestJS, em modo detached (sem logs)
+$ make start env=dev c=api-gateway  # Inicia o gateway de API, assim como todos os outros microsserviços
 ```
 
 > [!IMPORTANT]
@@ -197,6 +264,7 @@ make clean env=[dev | prod]         # Opcional. Remove os contêineres e a netwo
 
 ## O que deseja fazer?
 
-- [Voltar para TOC](#11-toc)
+- [Voltar para o topo](#conteúdo)
 - [Visão de arquitetura](./resources/docs/md/architecture-specs.md)
-- [Regras de negó©io](./resources/docs/md/business-logic-specs.md)
+- [Referência rápida da API](./resources/docs/md/api-quick-reference.specs.md)
+- [[SPIKE] Estado de uma ordem de venda](./resources/docs/md/alternative-fsms-specs.md)

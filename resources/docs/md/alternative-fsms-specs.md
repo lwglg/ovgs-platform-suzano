@@ -1,22 +1,25 @@
-# Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`) | Regras de Negócio
+# Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`) | [SPIKE] Estado de uma ordem de venda
 
 ## Conteúdo
 
-- [Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`) | Regras de Negócio](#sistema-de-gestão-de-ordens-de-venda-ovgs-platform-suzano--regras-de-negócio)
-  - [Conteúdo](#conteúdo)
-  - [Introdução](#introdução)
-  - [Transições entre estados](#transições-entre-estados)
-    - [Máquina finita simples](#máquina-finita-simples)
-      - [Transições-chave entre estados](#transições-chave-entre-estados)
-    - [Máquina finita expandida](#máquina-finita-expandida)
-      - [Transições entre novos estados](#transições-entre-novos-estados)
-      - [Considerações de expansão](#considerações-de-expansão)
-  - [Esse design mantém o fluxo original e, ao mesmo tempo, trata adequadamente as entregas com falha com ciclos de recuperação realistas, o que é essencial para uma aplicação de pedido de remessa.](#esse-design-mantém-o-fluxo-original-e-ao-mesmo-tempo-trata-adequadamente-as-entregas-com-falha-com-ciclos-de-recuperação-realistas-o-que-é-essencial-para-uma-aplicação-de-pedido-de-remessa)
-  - [O que deseja fazer?](#o-que-deseja-fazer)
+<!-- TOC -->
+
+- [Sistema de Gestão de Ordens de Venda ovgs-platform-suzano | [SPIKE] Estado de uma ordem de venda](#sistema-de-gest%C3%A3o-de-ordens-de-venda-ovgs-platform-suzano--spike-estado-de-uma-ordem-de-venda)
+    - [Conteúdo](#conte%C3%BAdo)
+    - [Introdução](#introdu%C3%A7%C3%A3o)
+    - [Transições entre estados](#transi%C3%A7%C3%B5es-entre-estados)
+        - [Máquina finita simples](#m%C3%A1quina-finita-simples)
+            - [Transições-chave entre estados](#transi%C3%A7%C3%B5es-chave-entre-estados)
+        - [Máquina finita expandida](#m%C3%A1quina-finita-expandida)
+            - [Transições entre novos estados](#transi%C3%A7%C3%B5es-entre-novos-estados)
+            - [Considerações de expansão](#considera%C3%A7%C3%B5es-de-expans%C3%A3o)
+    - [O que deseja fazer?](#o-que-deseja-fazer)
+
+<!-- /TOC -->
 
 ## Introdução
 
-Aqui exploram-se os elementos que compõem as regras de negócios a serem incorporadas na implementação da plataforma.
+Aqui exploram-se os elementos que compõem os eventos de transição de estado associado a uma ordem de venda, i.e. estudos alterativos do ciclo de vida dessa mesma ordem.
 
 ## Transições entre estados
 
@@ -71,7 +74,7 @@ onde:
 
 Esse projeto mantém a máquina de estados organizada, ao mesmo tempo que permite flexibilidade para mudanças logísticas do mundo real, como o reagendamento.
 
-Para efeito de implementação, será seguido este projeto de máquina, haja vista que o mesmo está em conformidade com a especificação original. Entretanto, na próxima seção, investiga-se uma versão expandida que cobre mais casos reais de transição.
+Para efeito de implementação, será seguido uma versão ainda mais simplificada desta MFE, haja vista que o mesmo está em conformidade com a especificação original. Entretanto, na próxima seção, investiga-se uma versão expandida que cobre mais casos reais de transição.
 
 ### Máquina finita expandida
 
@@ -168,10 +171,13 @@ No que tange à transições entre esses novos estados, segue uma descrição do
 - Os caminhos de recuperação são preservados (reagendamento, nova tentativa, inspeção).
 - Os caminhos do terminal levam à `RETORNADA` ou cancelamento/reclamação direta.
 
-Esse design mantém o fluxo original e, ao mesmo tempo, trata adequadamente as entregas com falha com ciclos de recuperação realistas, o que é essencial para uma aplicação de pedido de remessa.
+Como pode ser percebido, a incorporação de estados adicionais mantém o fluxo original e, ao mesmo tempo, trata adequadamente as entregas com falha com ciclos de recuperação realistas, o que é essencial para uma aplicação de pedido de remessa.
+
 ---
 
 ## O que deseja fazer?
 
 - [Voltar ao topo](#conteúdo)
 - [Voltar para a raíz](../../../README.md)
+- [Visão de arquitetura](./architecture-specs.md)
+- [Referência rápida de API](./api-quick-reference.specs.md)
