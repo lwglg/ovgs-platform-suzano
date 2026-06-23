@@ -24,9 +24,13 @@
     "event-driven"
   ],
   "workspaces": [
+    "shared",
     "api-gateway",
-    "services/*",
-    "shared"
+    "services/customers",
+    "services/transportation",
+    "services/items",
+    "services/orders",
+    "services/audit"
   ],
   "author": {
     "name": "Guilherme Gonçalves (lwglg)",
