@@ -1,6 +1,6 @@
 # Sistema de Gestão de Ordens de Venda (`ovgs-platform-suzano`)
 
-![CI | Code Analysis](https://github.com/lwglg/ovgs-platform-suzano/actions/workflows/ci.yml/badge.svg)
+![CI | Code Analysis](https://github.com/lwglg/ovgs-platform-suzano/actions/workflows/static-analysis.yml/badge.svg)
 
 Plataforma de software que fornece uma interface para o gerenciamento de ordens de vendas, em todo o seu ciclo de vida. Parte prática da avaliação técnica para a posição de Engenheiro de Software Sênior na [Suzano](https://www.suzano.com.br/).
 
