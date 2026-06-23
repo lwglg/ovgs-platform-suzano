@@ -13,9 +13,6 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "incremental": true,
-    "paths": {
-      "@shipping/shared/*": ["../../shared/src/*"]
-    },
     "baseUrl": "."
   },
 }

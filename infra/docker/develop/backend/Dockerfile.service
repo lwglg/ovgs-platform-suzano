@@ -1,39 +1,41 @@
-FROM node:24-alpine AS builder
+FROM node:24-alpine AS deps
 
 WORKDIR /app
 
-# Copy root workspace manifests
-COPY ./backend/package.json ./
-COPY ./backend/shared/package.json ./shared/package.json
-COPY ./backend/shared/tsconfig.json ./shared/tsconfig.json
-COPY ./backend/shared/src ./shared/src
+COPY package.json package-lock.json*    ./
+COPY shared/package.json                ./shared/
 
-# Copy target service manifests
 ARG SERVICE
-COPY ./backend/services/${SERVICE}/package.json ./services/${SERVICE}/
 
-# Install all dependencies
-RUN npm install --workspaces
+COPY services/${SERVICE}/package.json   ./services/${SERVICE}/
 
-# Copy source
-COPY ./backend/services/${SERVICE}/src ./services/${SERVICE}/src
-COPY ./backend/services/${SERVICE}/tsconfig*.json ./services/${SERVICE}/
+RUN npm install --ignore-scripts
 
-# Build shared then service
-RUN cd shared && npm run build
-RUN cd services/${SERVICE} && npm run build
+FROM deps AS build-shared
 
-# ── Runtime image ──────────────────────────────────────────────────────────────
+COPY shared/src                         ./shared/src/
+COPY shared/tsconfig.json               ./shared/
+
+RUN cd shared && npx tsc
+
+FROM build-shared AS build-service
+
+ARG SERVICE
+
+COPY services/${SERVICE}/src            ./services/${SERVICE}/src/
+COPY services/${SERVICE}/tsconfig.json  ./services/${SERVICE}/
+
+RUN cd services/${SERVICE} && npx tsc
+
 FROM node:24-alpine AS runtime
 
 WORKDIR /app
 
 ARG SERVICE
-ENV SERVICE=${SERVICE}
 
-# Copy only production artifacts
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/services/${SERVICE}/dist ./dist
-COPY --from=builder /app/shared/dist ./shared/dist
+COPY --from=build-service /app/node_modules             ./node_modules/
+COPY --from=build-service /app/shared/dist              ./shared/dist/
+COPY --from=build-service /app/shared/package.json      ./shared/
+COPY --from=build-service /app/services/${SERVICE}/dist ./dist/
 
 CMD ["node", "dist/main"]
