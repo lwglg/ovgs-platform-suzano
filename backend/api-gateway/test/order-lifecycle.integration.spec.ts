@@ -21,15 +21,15 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { APP_FILTER } from '@nestjs/core';
-import * as request from 'supertest';
+import request from 'supertest';
 import { of, throwError } from 'rxjs';
 
-import { CustomersController } from '@shipping/gateway/customers/customers.controller';
-import { TransportationController } from '@shipping/gateway/transportation/transportation.controller';
-import { ItemsController } from '@shipping/gateway/items/items.controller';
-import { OrdersController } from '@shipping/gateway/orders/orders.controller';
-import { AuditController } from '@shipping/gateway/audit/audit.controller';
-import { AllExceptionsFilter } from '@shipping/gateway/common/rpc-exception.filter';
+import { CustomersController } from '../src/customers/customers.controller';
+import { TransportationController } from '../src/transportation/transportation.controller';
+import { ItemsController } from '../src/items/items.controller';
+import { OrdersController } from '../src/orders/orders.controller';
+import { AuditController } from '../src/audit/audit.controller';
+import { AllExceptionsFilter } from '../src/common/rpc-exception.filter';
 import { NATS_SUBJECTS, OrderStatus } from '@shipping/shared';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
