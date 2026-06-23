@@ -2,14 +2,14 @@
   "name": "@shipping/orders",
   "version": "1.0.0",
   "scripts": {
-    "build": "nest build",
+    "build": "tsc -p ../../shared/tsconfig.json && tsc",
+    "build:shared": "tsc -p ../../shared/tsconfig.json",
     "start": "node dist/main",
     "start:dev": "nest start --watch",
     "test": "jest --passWithNoTests",
     "test:cov": "jest --coverage"
   },
   "dependencies": {
-    "@nats-io/transport-node": "^3.4.0",
     "@nestjs/common": "^10.3.0",
     "@nestjs/core": "^10.3.0",
     "@nestjs/microservices": "^10.3.0",
