@@ -39,7 +39,7 @@ jobs:
           cache-dependency-path: './backend/package-lock.json'
 
       - name: Instala dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Audita qualidade do código
         run: |
@@ -47,18 +47,8 @@ jobs:
           npm run lint:fix
           npm run lint:check
 
-      - name: Executa testes unitários (serviço "orders")
-        run: |
-          cd services/orders
-          npm install
-          npm run test
-
-      - name: Executa testes de integração (serviço "api-gateway")
-        run: |
-          cd api-gateway
-          npm install
-          npm run test:integration
-
       - name: Testa a build de todos os serviços
         run: npm run build:all
   
+      - name: Executa testes unitários e de integração
+        run: npm run test:all
