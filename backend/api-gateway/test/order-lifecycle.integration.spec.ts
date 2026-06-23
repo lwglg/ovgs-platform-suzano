@@ -56,7 +56,7 @@ const AUDIT_TRAIL = [
     {
         id: 'audit-1',
         actionType: 'ORDER_CREATED',
-        affectedEntity: 'ShippingOrder',
+        affectedEntity: 'Order',
         affectedEntityId: ORDER_ID,
         previousState: null,
         newState: { status: 'CREATED' },
@@ -65,7 +65,7 @@ const AUDIT_TRAIL = [
     {
         id: 'audit-2',
         actionType: 'ORDER_STATUS_CHANGED',
-        affectedEntity: 'ShippingOrder',
+        affectedEntity: 'Order',
         affectedEntityId: ORDER_ID,
         previousState: { status: 'CREATED' },
         newState: { status: 'PLANNED' },
@@ -255,7 +255,7 @@ describe('API Gateway — Full Order Lifecycle (Integration)', () => {
 
     describe('Order not found — 404 from microservice', () => {
         it('should return 404 when order does not exist', async () => {
-            const rpcError = { statusCode: 404, message: 'ShippingOrder ghost-id not found' };
+            const rpcError = { statusCode: 404, message: 'Order ghost-id not found' };
             natsClient.send!.mockReturnValue(throwError(() => rpcError));
 
             await request(app.getHttpServer()).get('/api/v1/orders/ghost-id').expect(404);

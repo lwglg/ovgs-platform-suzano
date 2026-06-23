@@ -14,7 +14,7 @@ import { OrdersController } from './orders.controller';
                 name: 'NATS_CLIENT',
                 transport: Transport.NATS,
                 options: {
-                    servers: [process.env.NATS_URL || 'nats://msgbroker:4222'],
+                    servers: [process.env.NATS_URL || 'nats://localhost:4222'],
                 },
             },
         ]),

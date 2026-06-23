@@ -1,5 +1,4 @@
 import {
-    ArrayMinSize,
     IsArray,
     IsDateString,
     IsIn,
@@ -10,6 +9,7 @@ import {
     MaxLength,
     Min,
     ValidateNested,
+    ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { OrderStatus } from '@shipping/shared';

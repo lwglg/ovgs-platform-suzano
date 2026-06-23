@@ -15,7 +15,7 @@ export class AuditEvent {
     @Column({ type: 'enum', enum: AuditActionType })
     actionType: AuditActionType;
 
-    /** Entity class name, e.g. ShippingOrder */
+    /** Entity class name, e.g. Order */
     @Index()
     @Column({ length: 80 })
     affectedEntity: string;

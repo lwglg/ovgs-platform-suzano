@@ -68,7 +68,7 @@ export class AuditService {
 
     async findByOrderId(orderId: string): Promise<AuditEvent[]> {
         return this.repo.find({
-            where: { affectedEntityId: orderId, affectedEntity: 'ShippingOrder' },
+            where: { affectedEntityId: orderId, affectedEntity: 'Order' },
             order: { occurredAt: 'ASC' },
         });
     }

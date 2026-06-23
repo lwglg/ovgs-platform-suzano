@@ -70,7 +70,7 @@ export interface AuditEventPayload {
     id?: string;
     occurredAt: string; // ISO-8601
     actionType: AuditActionType;
-    affectedEntity: string; // e.g. 'ShippingOrder'
+    affectedEntity: string; // e.g. 'Order'
     affectedEntityId: string;
     previousState?: Record<string, unknown>;
     newState?: Record<string, unknown>;

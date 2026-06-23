@@ -6,7 +6,8 @@
     "start": "node dist/main",
     "start:dev": "nest start --watch",
     "test": "jest --passWithNoTests",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --coverage",
+    "build:shared": "tsc -p ../../shared/tsconfig.json"
   },
   "dependencies": {
     "@nestjs/common": "^10.3.0",
@@ -16,7 +17,7 @@
     "@shipping/shared": "^1.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
-    "nats": "^2.29.3",
+    "nats": "^2.18.0",
     "pg": "^8.11.3",
     "reflect-metadata": "^0.2.1",
     "rxjs": "^7.8.1",
@@ -50,7 +51,7 @@
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
-      "^@shipping/shared/(.*)$": "<rootDir>/../../../shared/src/$1"
+      "^@shipping/shared$": "<rootDir>/../../../shared/dist/index.js"
     }
   }
 }

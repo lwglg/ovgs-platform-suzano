@@ -1,9 +1,9 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsRelations, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { AuditActionType, AuditEventPayload, NATS_SUBJECTS, OrderStatus, isValidTransition } from '@shipping/shared';
+import { OrderStatus, NATS_SUBJECTS, isValidTransition, AuditActionType, AuditEventPayload } from '@shipping/shared';
 import { Order } from './orders.entity';
 import { OrderItem } from './order-item.entity';
 import { CreateOrderDto, FindOrdersDto, ScheduleOrderDto, UpdateOrderStatusDto } from './orders.dto';
@@ -205,7 +205,7 @@ export class OrdersService {
     private async findOneOrFail(id: string): Promise<Order> {
         const order = await this.orderRepo.findOne({
             where: { id },
-            relations: ['items'] as FindOptionsRelations<Order>,
+            relations: ['items'],
         });
         if (!order) throw new NotFoundException(`Order ${id} not found`);
         return order;

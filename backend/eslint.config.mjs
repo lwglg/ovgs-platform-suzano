@@ -34,7 +34,7 @@ export default tseslint.config(
       parserOptions: {
         project: [
           'api-gateway/tsconfig.base.json',
-          'services/orders/tsconfig.base.json',
+          'services/orders/tsconfig.json',
           'services/customers/tsconfig.json',
           'services/audit/tsconfig.json',
           'services/items/tsconfig.json',
