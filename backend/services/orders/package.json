@@ -2,8 +2,7 @@
   "name": "@shipping/orders",
   "version": "1.0.0",
   "scripts": {
-    "build": "tsc -p ../../shared/tsconfig.json && tsc",
-    "build:shared": "tsc -p ../../shared/tsconfig.json",
+    "build": "nest build",
     "start": "node dist/main",
     "start:dev": "nest start --watch",
     "test": "jest --passWithNoTests",
