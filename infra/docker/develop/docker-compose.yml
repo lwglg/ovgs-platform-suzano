@@ -151,7 +151,7 @@ services:
     container_name: ovgs-platform-api-gateway-ctnr
     image: suzano/ovgs-platform-api-gateway:latest
     build:
-      context: .
+      context: ../../..
       dockerfile: ./infra/docker/develop/backend/Dockerfile.gateway
     restart: unless-stopped
     env_file:

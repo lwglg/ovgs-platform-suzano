@@ -4,8 +4,9 @@ WORKDIR /app
 
 # Copy root workspace manifests
 COPY ./backend/package.json ./
-COPY ./backend/shared/package.json ./shared/
-COPY ./backend/shared/src ./shared/src/
+COPY ./backend/shared/package.json ./shared/package.json
+COPY ./backend/shared/tsconfig.json ./shared/tsconfig.json
+COPY ./backend/shared/src ./shared/src
 
 # Copy target service manifests
 ARG SERVICE
@@ -19,8 +20,8 @@ COPY ./backend/services/${SERVICE}/src ./services/${SERVICE}/src
 COPY ./backend/services/${SERVICE}/tsconfig*.json ./services/${SERVICE}/
 
 # Build shared then service
-RUN cd shared && npx tsc --outDir dist || true
-RUN cd services/${SERVICE} && npx nest build || npx tsc
+RUN cd shared && npm run build
+RUN cd services/${SERVICE} && npm run build
 
 # ── Runtime image ──────────────────────────────────────────────────────────────
 FROM node:24-alpine AS runtime
