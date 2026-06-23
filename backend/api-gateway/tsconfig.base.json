@@ -5,7 +5,7 @@
     "lib": ["ES2020"],
     "types": ["jest", "node"],
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDir": "./",
     "strict": false,
     "esModuleInterop": true,
     "experimentalDecorators": true,
@@ -14,7 +14,7 @@
     "sourceMap": true,
     "incremental": true,
     "paths": {
-      "@shipping/shared": ["../shared/src/index.ts"]
+      "@shipping/shared/*": ["../shared/src/*"]
     },
     "baseUrl": "."
   }

@@ -14,7 +14,7 @@
     "sourceMap": true,
     "incremental": true,
     "paths": {
-      "@shipping/shared": ["../../shared/src/index.ts"]
+      "@shipping/shared/*": ["../../shared/src/*"]
     },
     "baseUrl": "."
   },

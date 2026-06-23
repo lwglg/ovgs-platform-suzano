@@ -7,7 +7,16 @@ import prettierConfig from 'eslint-config-prettier';
 export default tseslint.config(
   {
     // Ignore build, coverage, and dependency directories
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'eslint.config.mjs'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      'eslint.config.mjs',
+      '**/*.d.ts',
+      '**/*.js.map',
+      '**/*.js',
+      '**/*.tsbuildinfo',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
