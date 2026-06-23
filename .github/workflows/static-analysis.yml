@@ -1,0 +1,60 @@
+name: Pipeline de CI | Análise Estática
+
+on:
+  pull_request:
+    types: [opened, reopened]
+    branches:
+      - "feature/*"
+      - "bugfix/*"
+      - "docs/*"
+      - "refactor/*"
+      - "develop"
+      - "master"
+    paths:
+      - 'backend/**'
+
+  push:
+    branches:
+      - "feature/*"
+      - "bugfix/*"
+      - "docs/*"
+      - "refactor/*"
+      - "develop"
+      - "master"
+    paths:
+      - 'backend/**'   
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm' # Use 'yarn' or 'pnpm' if applicable
+          cache-dependency-path: './backend/package-lock.json'
+
+      - name: Instala dependências
+        run: npm ci
+
+      - name: Audita qualidade do código
+        run: |
+          npm run format
+          npm run lint:fix
+          npm run lint:check
+
+      - name: Executa testes unitários e de integração
+        run: npm run test:all
+
+      - name: Testa a build de todos os serviços
+        run: npm run build:all
+  
