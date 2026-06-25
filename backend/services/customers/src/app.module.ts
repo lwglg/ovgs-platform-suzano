@@ -1,20 +1,25 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ZodConfigService } from '@shipping/shared/dist/config/index';
+
 import { CustomersModule } from './customers/customers.module';
 import { Customer } from './customers/customers.entity';
 import { TransportAuthorization } from './transport-authorizations/transport-authorization.entity';
 
 @Module({
     imports: [
-        TypeOrmModule.forRoot({
-            type: 'postgres',
-            host: process.env.DB_HOST || 'localhost',
-            port: Number(process.env.DB_PORT) || 5432,
-            username: process.env.DB_USER || 'shipping',
-            password: process.env.DB_PASS || 'shipping',
-            database: process.env.DB_NAME || 'customers_db',
-            entities: [Customer, TransportAuthorization],
-            synchronize: process.env.NODE_ENV !== 'production',
+        ConfigModule.forRoot({
+            isGlobal: true,
+        }),
+        TypeOrmModule.forRootAsync({
+            imports: [ConfigModule],
+            useFactory: (configService: ZodConfigService) => ({
+                ...configService.getDatabaseConfig(),
+                entities: [Customer, TransportAuthorization],
+            }),
+            inject: [ConfigService],
+            name: `${CustomersModule.name.toLowerCase()}-svc-connection`,
         }),
         CustomersModule,
     ],

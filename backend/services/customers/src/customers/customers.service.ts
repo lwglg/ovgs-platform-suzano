@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Logger, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 
@@ -15,8 +15,11 @@ export class CustomersService {
         private readonly transportRefRepo: Repository<TransportAuthorization>,
     ) {}
 
+    private logger: Logger = new Logger(CustomersService.name);
+
     async create(dto: CreateCustomerDto): Promise<Customer> {
         const existing = await this.customerRepo.findOne({ where: { document: dto.document } });
+
         if (existing) {
             throw new BadRequestException(`Customer with document ${dto.document} already exists`);
         }
@@ -87,11 +90,15 @@ export class CustomersService {
 
     private async resolveTransportTypes(ids: string[]): Promise<TransportAuthorization[]> {
         const types: TransportAuthorization[] = [];
+
         for (const id of ids) {
+            this.logger.warn(`Transportation type ID: ${id}`);
+
             const t = await this.transportRefRepo.findOne({ where: { id } });
             if (!t) throw new NotFoundException(`TransportType ${id} not found`);
             types.push(t);
         }
+
         return types;
     }
 }
