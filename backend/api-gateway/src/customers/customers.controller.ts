@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Logger, Param, Patch, Post, Query } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { firstValueFrom } from 'rxjs';
@@ -9,9 +9,13 @@ import { NATS_SUBJECTS } from '@shipping/shared';
 export class CustomersController {
     constructor(@Inject('NATS_CLIENT') private readonly client: ClientProxy) {}
 
+    private logger: Logger = new Logger(CustomersController.name);
+
     @Post()
     @ApiOperation({ summary: 'Create a new customer' })
     create(@Body() dto: Record<string, unknown>) {
+        this.logger.warn(`Creating customer payload: ${JSON.stringify(dto)}`);
+
         return firstValueFrom(this.client.send(NATS_SUBJECTS.CUSTOMER_CREATE, dto));
     }
 

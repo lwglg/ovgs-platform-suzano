@@ -1,36 +1,37 @@
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ZodConfigService } from '@shipping/shared/dist/config/index';
+
+import { buildSwaggerUiDocument } from './swagger-ui';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
+    const logger = new Logger(`api-gateway:${bootstrap.name}`);
+    const zodConfigService = app.get(ZodConfigService);
+    const config = zodConfigService.validate();
 
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-    app.setGlobalPrefix('api/v1');
+    app.setGlobalPrefix(config.API_ROOT);
 
-    // ── Swagger / OpenAPI ──────────────────────────────────────────────────────
-    const config = new DocumentBuilder()
-        .setTitle('Shipping Order Management API')
-        .setDescription(
-            'RESTful API gateway for the event-driven shipping order management platform. ' +
-                'Routes requests to NestJS microservices via NATS.',
-        )
-        .setVersion('1.0')
-        .addTag('Customers')
-        .addTag('Transportation Types')
-        .addTag('Items')
-        .addTag('Shipping Orders')
-        .addTag('Audit')
-        .build();
+    buildSwaggerUiDocument(app, {
+        title: config.SWAGGER_UI_PAGE_TITLE,
+        description: config.SWAGGER_UI_PAGE_DESCRIPTION,
+        apiVersion: config.SWAGGER_UI_API_VERSION,
+        tags: config.SWAGGER_UI_API_TAGS,
+        docsRoot: config.SWAGGER_UI_DOCS_ROOT,
+        contact: {
+            name: config.SWAGGER_UI_CONTACT_NAME,
+            email: config.SWAGGER_UI_CONTACT_EMAIL,
+            pageUrl: config.SWAGGER_UI_CONTACT_PAGE_URL,
+        },
+    });
 
-    const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api/docs', app, document);
+    await app.listen(config.PORT);
 
-    const port = process.env.PORT || 3000;
-    await app.listen(port);
-    console.log(`API Gateway running on http://localhost:${port}`);
-    console.log(`Swagger docs at  http://localhost:${port}/api/docs`);
+    logger.log(`API Gateway running on http://localhost:${config.PORT}`);
+    logger.log(`Swagger UI interface at http://localhost:${config.PORT}/${config.SWAGGER_UI_DOCS_ROOT}`);
 }
 
 bootstrap();
