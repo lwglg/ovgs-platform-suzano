@@ -1,21 +1,28 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ZodConfigService } from '@shipping/shared/dist/config/index';
+
 import { AuditModule } from './audit/audit.module';
 import { AuditEvent } from './audit/audit-event.entity';
 
 @Module({
     imports: [
-        TypeOrmModule.forRoot({
-            type: 'postgres',
-            host: process.env.DB_HOST || 'localhost',
-            port: Number(process.env.DB_PORT) || 5432,
-            username: process.env.DB_USER || 'shipping',
-            password: process.env.DB_PASS || 'shipping',
-            database: process.env.DB_NAME || 'audit_db',
-            entities: [AuditEvent],
-            synchronize: process.env.NODE_ENV !== 'production',
+        ConfigModule.forRoot({
+            isGlobal: true,
+        }),
+        TypeOrmModule.forRootAsync({
+            imports: [ConfigModule],
+            useFactory: (configService: ZodConfigService) => ({
+                ...configService.getDatabaseConfig(),
+                entities: [AuditEvent],
+            }),
+            inject: [ConfigService],
+            name: `${AuditModule.name.toLowerCase()}-svc-connection`,
         }),
         AuditModule,
     ],
+    providers: [ZodConfigService],
+    exports: [ZodConfigService],
 })
 export class AppModule {}
